@@ -27,6 +27,10 @@ let pet, stage, client, identity, epoch = 0, busy = false;
 let mode = 'loading', ambientTimer, wakeTimer;
 const config = window.petConfig || {};
 const local = !config.url && !config.publishableKey && window.goshaLocalServer === true;
+// Внутри Telegram Mini App вход идёт по подписанным данным Telegram, без перехода на страницу входа.
+const telegram = window.Telegram?.WebApp;
+const telegramUser = telegram?.initData ? telegram.initDataUnsafe?.user : null;
+let telegramSigningIn = false;
 
 function screen(id) {
   $('device').dataset.screen = id;
@@ -307,12 +311,27 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearActivity();}
   else if(!busy)refresh();
 });
+async function telegramSignIn() {
+  telegramSigningIn=true;$('login').hidden=true;$('status').textContent='Входим через Telegram…';
+  try {
+    const {data,error}=await client.functions.invoke('telegram-auth',{body:{initData:telegram.initData}});
+    if(error)throw error;
+    const {error:otpError}=await client.auth.verifyOtp({token_hash:data.token_hash,type:'email'});
+    if(otpError)throw otpError;
+    telegramSigningIn=false;
+  } catch(err) {
+    telegramSigningIn=false;
+    if(!identity){$('login').hidden=false;$('status').textContent='Не получилось войти через Telegram. Закрой приложение и открой снова.';}
+    console.error(err);
+  }
+}
 async function start() {
   stage=await createStage($('stage')); stage.draw(stage.beforeSettle);
   if(local){identity='local';await refresh();return;}
   if(!config.url?.startsWith('https://')||!config.publishableKey){
     $('status').textContent='Для облачного входа укажи настройки Supabase в config.js. Локальный запуск — npm start.';return;
   }
+  if(telegramUser){telegram.ready();telegram.expand?.();telegramSigningIn=true;}
   client=window.supabase.createClient(config.url,config.publishableKey,{auth:{flowType:'pkce'}});
   client.auth.onAuthStateChange((ev,session)=>{
     const id=session?.user.id || null;
@@ -321,9 +340,14 @@ async function start() {
     mode='loading';selected='gosha';stage.select(selected);$('stage').style.visibility='';
     for(const key of Object.keys(drafts))delete drafts[key];
     $('alert').hidden=true;$('petname').value='';
-    $('login').hidden=!!id;screen(id?'loading':'login');stage.draw(stage.beforeSettle);
-    $('status').textContent=id?'Загружаем питомца…':'Войди, чтобы выбрать питомца.';
+    $('login').hidden=!!id || telegramSigningIn;screen(id?'loading':'login');stage.draw(stage.beforeSettle);
+    $('status').textContent=id?'Загружаем питомца…':telegramSigningIn?'Входим через Telegram…':'Войди, чтобы выбрать питомца.';
     if(id)setTimeout(refresh,0);
   });
+  if(telegramUser){
+    const {data:{session}}=await client.auth.getSession();
+    if(String(session?.user?.app_metadata?.telegram_id ?? '')!==String(telegramUser.id))await telegramSignIn();
+    else telegramSigningIn=false;
+  }
 }
 start().catch(message);
