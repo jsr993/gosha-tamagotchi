@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пёс · Тамагочи</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assets/dog.css">
+  <script src="assets/dog.js" defer></script>
+</head>
+<body>
+  <main id="device" class="device" data-state="idle">
+    <header><div id="stats"></div></header>
+    <div class="stage dog-stage">
+      <img class="dog-pose" data-pose="idle" src="assets/dog-idle.png" alt="Пёс смотрит прямо на тебя">
+      <img class="dog-pose" data-pose="play" src="assets/dog-play.png" alt="Пёс припал на передние лапы и толкает мяч" hidden>
+      <img class="dog-pose" data-pose="feed" src="assets/dog-feed.png" alt="Пёс стоит на двух лапах во весь рост. Слева в лапе нож." hidden>
+      <img class="dog-pose" data-pose="sleep" src="assets/dog-sleep.png" alt="Пёс свернулся клубком, закрыл глаза и положил морду на лапы" hidden>
+    </div>
+    <section id="home">
+      <div class="caption"><h2>Пёс</h2><p id="line" aria-live="polite">Смотрит на тебя</p></div>
+      <div class="care" id="actions">
+        <button data-action="feed"><img src="assets/icon-feed.svg" alt="">Кормить</button>
+        <button data-action="play"><img src="assets/icon-play.svg" alt="">Играть</button>
+        <button data-action="sleep"><img src="assets/icon-sleep.svg" alt="">Спать</button>
+      </div>
+      <div class="single" id="single" hidden><button id="return" class="wide">Домой</button></div>
+    </section>
+    <div class="dog-blackout" id="ending" role="status" hidden>вас съели</div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+{
+  "dog": {
+    "frames": {
+      "idle": "dog-idle.svg",
+      "call": "dog-call.svg",
+      "feed": "dog-feed.svg",
+      "play": "dog-play.svg",
+      "play-tilt": "dog-play-tilt.svg",
+      "play-bow": "dog-play-bow.svg",
+      "sleep": "dog-sleep.svg",
+      "sleep-breath": "dog-sleep-breath.svg",
+      "eaten": "dog-feed.svg"
+    },
+    "durations": {
+      "idle": 300,
+      "call": 650,
+      "feed": 3000,
+      "eaten": 2200,
+      "play": 350,
+      "play-tilt": 350,
+      "play-bow": 350,
+      "sleep": 850,
+      "sleep-breath": 850
+    },
+    "sequences": {
+      "meet": {
+        "entry": [
+          "idle",
+          "call"
+        ],
+        "loop": [],
+        "exit": [
+          "idle"
+        ]
+      },
+      "honk": {
+        "entry": [],
+        "loop": [
+          "call"
+        ],
+        "exit": [
+          "idle"
+        ]
+      },
+      "approve": {
+        "entry": [
+          "feed",
+          "eaten"
+        ],
+        "loop": [],
+        "exit": [
+          "idle"
+        ]
+      },
+      "play": {
+        "entry": [],
+        "loop": [
+          "play",
+          "play-tilt",
+          "play-bow",
+          "play-tilt"
+        ],
+        "exit": [
+          "idle"
+        ]
+      },
+      "sleep": {
+        "entry": [],
+        "loop": [
+          "sleep",
+          "sleep-breath"
+        ],
+        "exit": [
+          "idle"
+        ]
+      }
+    }
+  }
+}

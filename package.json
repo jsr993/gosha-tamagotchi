@@ -1,0 +1,12 @@
+{
+  "name": "gosha-lcd",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node dev/server.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@fontsource/pixelify-sans": "^5.3.0"
+  }
+}

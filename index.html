@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#cec3ac">
+<title>Гоша · Тамагочи</title><link rel="icon" href="assets/gosha-idle.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script defer src="vendor/supabase.js"></script><script defer src="config.js"></script>
+<script type="module" src="app.js"></script></head>
+<body><main id="device" class="device" data-screen="loading">
+<header><button id="back-birds" type="button" class="arrow" hidden aria-label="Назад к выбору питомца">‹</button><h1 id="heading">Знакомство</h1>
+<div id="stats" hidden></div></header>
+<div id="stage" class="stage" role="img" aria-label="Гусь с вопросиками смотрит на тебя"><img src="assets/gosha-curious.svg" width="374" height="390" alt=""></div>
+<section id="birds" hidden aria-label="Выбор питомца" aria-roledescription="карусель">
+<div class="species-row"><button class="arrow" type="button" id="previous" aria-label="Предыдущий питомец">‹</button><h2 id="bird-title" aria-live="polite"></h2><button class="arrow" type="button" id="next" aria-label="Следующий питомец">›</button></div>
+<div id="dots" aria-label="Позиция в слайдере"></div>
+<button type="button" id="voice" aria-live="polite"></button>
+<button type="button" id="pick" class="wide"></button></section>
+<section id="onboarding" hidden>
+<form id="adopt"><label for="petname" id="name-label">Как его зовут?</label><input id="petname" maxlength="32" autocomplete="off" placeholder="Введите имя" required>
+<button id="settle" class="wide" disabled>Поселить</button></form></section>
+<section id="home" hidden><div class="caption"><h2 id="name"></h2><p id="line" aria-live="polite"></p></div>
+<div class="care" id="actions">
+<button type="button" data-action="feed"><img alt="" src="assets/icon-feed.svg">Кормить</button>
+<button type="button" data-action="play"><img alt="" src="assets/icon-play.svg">Играть</button>
+<button type="button" data-action="sleep"><img alt="" src="assets/icon-sleep.svg">Спать</button>
+</div><div class="single" id="single" hidden><button type="button" class="wide" id="return"></button></div></section>
+<nav id="pet-nav" aria-label="Выбор питомца" hidden><button type="button" id="browse-birds">Мои питомцы</button><button type="button" id="return-owned" hidden>Вернуться домой</button></nav>
+<section class="gate" id="gate"><p id="status" role="status">Загружаем Гошу…</p><button class="wide" id="login" hidden>Войти через Telegram</button></section>
+<div id="alert" hidden role="alert"><span id="error"></span><button id="retry">Повторить</button></div>
+<div id="ending" class="ending" role="status" hidden>вас съели</div>
+</main></body></html>

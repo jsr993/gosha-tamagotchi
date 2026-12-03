@@ -1,0 +1,55 @@
+.dog-stage {
+  background-color: var(--matrix);
+  background-image: linear-gradient(to right, #d0c6b0 1px, transparent 1px),
+                    linear-gradient(to bottom, #d0c6b0 1px, transparent 1px);
+  background-size: 2.4064% 2.3077%;
+}
+
+.dog-stage > .dog-pose {
+  position: absolute;
+  left: 50%;
+  bottom: 15.3846%;
+  transform: translateX(-50%);
+  width: auto;
+  height: auto;
+}
+
+/* The idle PNG has transparent margins. Its visible silhouette is 246/390 high. */
+.dog-stage > [data-pose="idle"] {
+  height: 73.67%;
+  left: 48.12%;
+  bottom: 9.72%;
+}
+.dog-stage > [data-pose="play"] { height: 36%; }
+.dog-stage > [data-pose="feed"] { height: 78%; }
+.dog-stage > [data-pose="sleep"] { height: 29%; }
+
+.dog-blackout {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: #10100f;
+  color: var(--feather);
+  font-size: 36px;
+}
+[data-state="eaten"] > :not(.dog-blackout) { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-state="play"] [data-pose="play"] {
+    transform-origin: 12% 98%;
+    animation: dog-bow .72s steps(3, end) infinite alternate;
+  }
+  [data-state="sleep"] [data-pose="sleep"] {
+    transform-origin: center bottom;
+    animation: dog-breathe 1.7s steps(2, end) infinite alternate;
+  }
+}
+@keyframes dog-bow {
+  to { transform: translateX(-50%) rotate(-3deg); }
+}
+@keyframes dog-breathe {
+  to { transform: translateX(-50%) scaleY(1.035); }
+}
