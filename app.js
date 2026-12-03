@@ -21,7 +21,9 @@ const reasons = {
   stale:'Состояние изменилось. Обнови дом.', full:'Питомец уже сыт.',
   tired:'Сначала нужно поспать.', rested:'Питомец уже выспался.',
   asleep:'Питомец ещё спит.', bad_name:'Введи имя от 1 до 32 символов.',
-  bad_species:'Обнови каталог питомцев скриптом backend/gosha.sql.'
+  bad_species:'Обнови каталог питомцев скриптом backend/gosha.sql.',
+  telegram_login:'Telegram не подтвердил вход. Попробуй ещё раз.',
+  telegram_login_missing:'Окно входа Telegram не загрузилось. Обнови страницу.'
 };
 let pet, stage, client, identity, epoch = 0, busy = false;
 let mode = 'loading', ambientTimer, wakeTimer;
@@ -300,28 +302,33 @@ $('adopt').onsubmit=e=>{e.preventDefault();if(!$('settle').disabled)act('adopt')
 $('actions').onclick=e=>{const btn=e.target.closest('button');if(btn&&!btn.disabled)act(btn.dataset.action);};
 $('return').onclick=()=>mode==='sleep'?act('wake'):idle();
 $('retry').onclick=()=>identity?refresh():location.reload();
-$('login').onclick=async()=>{
-  try {
-    const {error}=await client.auth.signInWithOAuth({provider:'custom:telegram',options:{redirectTo:location.origin+location.pathname}});
-    if(error)throw error;
-  } catch(err){message(err);}
+// На сайте — всплывающее окно Telegram Login. Оно возвращает id_token с Telegram id,
+// поэтому игрок попадает в тот же аккаунт, что и в Mini App.
+$('login').onclick=()=>{
+  const login=window.Telegram?.Login;
+  if(!login||!config.telegramBotId){message(new Error('telegram_login_missing'));return;}
+  $('alert').hidden=true;
+  login.auth({client_id:config.telegramBotId,lang:'ru'},result=>{
+    if(result?.id_token)telegramSignIn({idToken:result.id_token});
+    else if(result?.error && result.error!=='popup_closed'){console.error(result.error);message(new Error('telegram_login'));}
+  });
 };
 document.addEventListener('visibilitychange',()=>{
   if(!identity)return;
   if(document.hidden){clearActivity();}
   else if(!busy)refresh();
 });
-async function telegramSignIn() {
+async function telegramSignIn(credentials) {
   telegramSigningIn=true;$('login').hidden=true;$('status').textContent='Входим через Telegram…';
   try {
-    const {data,error}=await client.functions.invoke('telegram-auth',{body:{initData:telegram.initData}});
+    const {data,error}=await client.functions.invoke('telegram-auth',{body:credentials});
     if(error)throw error;
     const {error:otpError}=await client.auth.verifyOtp({token_hash:data.token_hash,type:'email'});
     if(otpError)throw otpError;
     telegramSigningIn=false;
   } catch(err) {
     telegramSigningIn=false;
-    if(!identity){$('login').hidden=false;$('status').textContent='Не получилось войти через Telegram. Закрой приложение и открой снова.';}
+    if(!identity){$('login').hidden=false;$('status').textContent=telegramUser?'Не получилось войти через Telegram. Закрой приложение и открой снова.':'Не получилось войти через Telegram. Попробуй ещё раз.';}
     console.error(err);
   }
 }
@@ -346,8 +353,13 @@ async function start() {
   });
   if(telegramUser){
     const {data:{session}}=await client.auth.getSession();
-    if(String(session?.user?.app_metadata?.telegram_id ?? '')!==String(telegramUser.id))await telegramSignIn();
+    if(String(session?.user?.app_metadata?.telegram_id ?? '')!==String(telegramUser.id))await telegramSignIn({initData:telegram.initData});
     else telegramSigningIn=false;
+  }
+  // Сессия, созданная прежним входом без Telegram id, больше не используется: просим войти заново.
+  if(!telegramUser){
+    const {data:{session}}=await client.auth.getSession();
+    if(session && !session.user?.app_metadata?.telegram_id)await client.auth.signOut();
   }
 }
 start().catch(message);

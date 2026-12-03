@@ -25,7 +25,7 @@ npm start
 
 **Игроки:** в Supabase → Table Editor → схема `admin` → `players` (один ряд на каждого вошедшего: Telegram-ник, имя, id, дата регистрации, последний вход и визит, питомцы) и `pets` (каждый питомец с текущими шкалами). Схема `admin` не открыта через API сайта.
 
-**Вход:** в обычном браузере — кнопка «Войти через Telegram» (OIDC-провайдер `custom:telegram`). Внутри Mini App кнопка не нужна: страница берёт подписанный Telegram `initData`, функция `supabase/functions/telegram-auth` проверяет подпись Ed25519 по id бота (токен бота не нужен) и выдаёт сессию Supabase. При первом входе из Mini App аккаунт с сайта с тем же ником привязывается к Telegram id. Для этого применён `backend/telegram.sql`.
+**Вход:** один аккаунт на один Telegram id — и в Mini App, и на сайте. Внутри Mini App кнопка не нужна: страница берёт подписанный Telegram `initData`. На сайте кнопка «Войти через Telegram» открывает окно Telegram Login и получает `id_token` с Telegram id. Обе проверки делает функция `supabase/functions/telegram-auth` (подпись Ed25519 / ключи JWKS Telegram, токен бота и Client Secret не нужны) и выдаёт сессию Supabase. В BotFather → Login Widget адрес сайта `https://jsr993.github.io/gosha-tamagotchi/` должен быть в Redirect URIs, а `https://jsr993.github.io` — в Trusted Origins. Провайдер `custom:telegram` в Supabase больше не используется. Схема — `backend/telegram.sql`.
 
 Общая инструкция для другого проекта:
 

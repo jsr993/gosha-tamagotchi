@@ -1,4 +1,5 @@
--- Только для облачного Supabase, после admin.sql. Нужна функции telegram-auth (вход внутри Mini App).
+-- Только для облачного Supabase, после admin.sql. Нужна функции telegram-auth:
+-- один аккаунт на Telegram id и для Mini App, и для сайта.
 begin;
 -- Ищет аккаунт игрока по Telegram id. При первом входе из Mini App привязывает прежний аккаунт,
 -- созданный через веб-вход Telegram, если у него тот же ник и он ещё ни к кому не привязан.
@@ -24,8 +25,7 @@ select
   u.id as user_id,
   coalesce(u.raw_user_meta_data->>'preferred_username', u.raw_user_meta_data->>'user_name') as telegram_username,
   coalesce(u.raw_user_meta_data->>'name', u.raw_user_meta_data->>'full_name') as telegram_name,
-  coalesce(u.raw_app_meta_data->>'telegram_id', u.raw_user_meta_data->>'id') as telegram_id,
-  case when u.raw_app_meta_data->>'telegram_id' is not null then 'mini app' else 'сайт' end as signed_in_via,
+  u.raw_app_meta_data->>'telegram_id' as telegram_id,
   u.created_at as registered_at,
   u.last_sign_in_at,
   h.last_seen as last_visit_at,

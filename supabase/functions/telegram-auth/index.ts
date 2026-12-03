@@ -1,12 +1,17 @@
-// Вход внутри Telegram Mini App: проверяет подписанный Telegram initData и выдаёт одноразовый
-// token_hash, который браузер обменивает на обычную сессию Supabase (auth.verifyOtp).
-// Токен бота не нужен: подпись Ed25519 проверяется публичным ключом Telegram и id бота.
+// Единый вход через Telegram. Аккаунт игрока всегда определяется по Telegram user id:
+// - внутри Mini App — подписанный initData (Ed25519, публичный ключ Telegram + id бота);
+// - на сайте — id_token из библиотеки Telegram Login (RS256/ES256, ключи JWKS Telegram, claim `id`).
+// Функция выдаёт одноразовый token_hash; браузер обменивает его на сессию Supabase (auth.verifyOtp).
+// Ни токен бота, ни Client Secret не нужны.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BOT_ID = "9259410416";
 const TELEGRAM_PUBLIC_KEY = "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d";
+const OIDC_ISSUER = "https://oauth.telegram.org";
 const MAX_AGE_SECONDS = 24 * 60 * 60;
 const ORIGINS = ["https://jsr993.github.io"];
+
+type TelegramUser = { id: number | string; first_name?: string; last_name?: string; username?: string; photo_url?: string };
 
 function cors(req: Request) {
   const origin = req.headers.get("origin") ?? "";
@@ -51,7 +56,43 @@ async function verifyInitData(initData: string) {
   if (!authDate || Date.now() / 1000 - authDate > MAX_AGE_SECONDS) throw new Error("expired");
   const user = JSON.parse(params.get("user") ?? "null");
   if (!user?.id) throw new Error("no_user");
-  return user as { id: number; first_name?: string; last_name?: string; username?: string; photo_url?: string };
+  return user as TelegramUser;
+}
+
+const b64json = (s: string) => JSON.parse(new TextDecoder().decode(base64url(s)));
+let jwks: { keys: JsonWebKey[] & { kid?: string }[] } | null = null;
+
+async function verifyIdToken(idToken: string): Promise<TelegramUser> {
+  const [h, p, s] = idToken.split(".");
+  if (!h || !p || !s) throw new Error("bad_token");
+  const header = b64json(h), claims = b64json(p);
+  const algs: Record<string, [AlgorithmIdentifier | RsaHashedImportParams | EcKeyImportParams, AlgorithmIdentifier | EcdsaParams]> = {
+    RS256: [{ name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, { name: "RSASSA-PKCS1-v1_5" }],
+    ES256: [{ name: "ECDSA", namedCurve: "P-256" }, { name: "ECDSA", hash: "SHA-256" }],
+  };
+  const alg = algs[header.alg];
+  if (!alg) throw new Error("unsupported_alg");
+  for (const refresh of [false, true]) {
+    if (!jwks || refresh) jwks = await (await fetch(`${OIDC_ISSUER}/.well-known/jwks.json`)).json();
+    const jwk = jwks!.keys.find((k: { kid?: string }) => k.kid === header.kid);
+    if (!jwk) continue;
+    const key = await crypto.subtle.importKey("jwk", jwk, alg[0], false, ["verify"]);
+    const ok = await crypto.subtle.verify(alg[1], key, base64url(s), new TextEncoder().encode(`${h}.${p}`));
+    if (!ok) throw new Error("bad_signature");
+    const aud = Array.isArray(claims.aud) ? claims.aud.map(String) : [String(claims.aud)];
+    const now = Date.now() / 1000;
+    if (claims.iss !== OIDC_ISSUER || !aud.includes(BOT_ID) || aud.length !== 1) throw new Error("bad_claims");
+    if (!(claims.exp > now - 60) || !(claims.iat > now - 600)) throw new Error("expired");
+    if (!claims.id) throw new Error("no_profile_scope");
+    return {
+      id: claims.id,
+      first_name: claims.given_name ?? claims.name,
+      last_name: claims.given_name ? claims.family_name : undefined,
+      username: claims.preferred_username,
+      photo_url: claims.picture,
+    };
+  }
+  throw new Error("unknown_key");
 }
 
 Deno.serve(async (req) => {
@@ -60,9 +101,10 @@ Deno.serve(async (req) => {
 
   let tg;
   try {
-    const { initData } = await req.json();
-    if (typeof initData !== "string" || initData.length > 4096) throw new Error("no_init_data");
-    tg = await verifyInitData(initData);
+    const { initData, idToken } = await req.json();
+    if (typeof initData === "string" && initData.length <= 4096) tg = await verifyInitData(initData);
+    else if (typeof idToken === "string" && idToken.length <= 8192) tg = await verifyIdToken(idToken);
+    else throw new Error("no_credentials");
   } catch (error) {
     return reply(req, 401, { error: (error as Error).message });
   }
